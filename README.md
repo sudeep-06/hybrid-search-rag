@@ -1,93 +1,112 @@
-# 👀 RAG App with Hybrid Search 
+<div align="center">
 
-A powerful document Q&A application that leverages Hybrid Search (RAG) and Claude's advanced language capabilities to provide comprehensive answers. Built with RAGLite for robust document processing and retrieval, and Streamlit for an intuitive chat interface, this system seamlessly combines document-specific knowledge with Claude's general intelligence to deliver accurate and contextual responses.
+# 🔎 Document Q&A with Hybrid Search
+
+### Combine semantic retrieval, keyword search and reranking for document-grounded answers
+
+[![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![RAGLite](https://img.shields.io/badge/Retrieval-RAGLite-5B6DCD)](https://github.com/AnswerDotAI/RAGLite)
+[![Claude](https://img.shields.io/badge/LLM-Claude-D97757)](https://www.anthropic.com/)
+[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+
+</div>
+
+## Overview
+
+This application provides a Streamlit interface for asking questions about uploaded PDF documents. Its retrieval workflow combines semantic and keyword search, then reranks candidate passages before answer generation. Claude is used for response generation, with a general-knowledge fallback for questions that are not document-specific.
+
+The project also integrates OpenAI embeddings, Cohere reranking and PostgreSQL-backed storage.
 
 ## Features
 
-- **Hybrid Search Question Answering**
-    - RAG-based answers for document-specific queries
-    - Fallback to Claude for general knowledge questions
+- Upload and process PDF documents.
+- Chunk and embed document content.
+- Combine semantic retrieval with keyword matching.
+- Rerank retrieved passages to improve context selection.
+- Generate document-grounded answers with Claude.
+- Fall back to Claude's general knowledge for non-document questions.
 
-- **Document Processing**:
-  - PDF document upload and processing
-  - Automatic text chunking and embedding
-  - Hybrid search combining semantic and keyword matching
-  - Reranking for better context selection
+## Retrieval and answer flow
 
-- **Multi-Model Integration**:
-  - Claude for text generation - tested with Claude 3 Opus 
-  - OpenAI for embeddings - tested with text-embedding-3-large
-  - Cohere for reranking - tested with Cohere 3.5 reranker
+```text
+PDF upload
+    │
+    ▼
+Parsing and chunking
+    │
+    ▼
+Embedding + lexical indexing
+    │
+    ▼
+User question
+    │
+    ▼
+Hybrid candidate retrieval
+    │
+    ▼
+Cohere reranking
+    │
+    ▼
+Relevant context ───────► Claude answer generation
+                                  │
+                                  ▼
+                              Chat response
+```
+
+## Technology
+
+| Component | Technology |
+|---|---|
+| Interface | Streamlit |
+| Document retrieval | RAGLite |
+| Generation | Anthropic Claude |
+| Embeddings | OpenAI `text-embedding-3-large` (as documented) |
+| Reranking | Cohere reranker |
+| Database | PostgreSQL |
 
 ## Prerequisites
 
-You'll need the following API keys and database setup:
+- Python and the dependencies in `requirements.txt`.
+- PostgreSQL database (the original setup describes Neon).
+- API credentials for OpenAI, Anthropic and Cohere.
+- The spaCy sentence segmentation model used by the project.
 
-1. **Database**: Create a free PostgreSQL database at [Neon](https://neon.tech):
-   - Sign up/Login at Neon
-   - Create a new project
-   - Copy the connection string (looks like: `postgresql://user:pass@ep-xyz.region.aws.neon.tech/dbname`)
+## Setup
 
-2. **API Keys**:
-   - [OpenAI API key](https://platform.openai.com/api-keys) for embeddings
-   - [Anthropic API key](https://console.anthropic.com/settings/keys) for Claude
-   - [Cohere API key](https://dashboard.cohere.com/api-keys) for reranking
+```bash
+git clone https://github.com/sudeep-06/hybrid-search-rag.git
+cd hybrid-search-rag
 
-## How to get Started?
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/idarpansharma/Advanced-AI-ML-Projects.git
-   cd Advanced-AI-ML-Projects/rag_implementations/hybrid_search_rag
-   ```
+Install the language model documented by the original project:
 
-2. **Install Dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+pip install https://github.com/explosion/spacy-models/releases/download/xx_sent_ud_sm-3.7.0/xx_sent_ud_sm-3.7.0-py3-none-any.whl
+```
 
-3. **Install spaCy Model**:
-   ```bash
-   pip install https://github.com/explosion/spacy-models/releases/download/xx_sent_ud_sm-3.7.0/xx_sent_ud_sm-3.7.0-py3-none-any.whl
-   ```
+Configure the PostgreSQL connection and provider API keys using environment variables or a local configuration file. Do not commit secrets.
 
-4. **Run the Application**:
-   ```bash
-   streamlit run main.py
-   ```
+## Run
 
-## Usage
+```bash
+streamlit run main.py
+```
 
-1. Start the application
-2. Enter your API keys in the sidebar:
-   - OpenAI API key
-   - Anthropic API key
-   - Cohere API key
-   - Database URL (optional, defaults to SQLite)
-3. Click "Save Configuration"
-4. Upload PDF documents
-5. Start asking questions!
-   - Document-specific questions will use RAG
-   - General questions will use Claude directly
+Open the local Streamlit URL printed in the terminal.
 
-## Database Options
+## Evaluation notes
 
-The application supports multiple database backends:
+To assess retrieval quality, compare hybrid retrieval with semantic-only and keyword-only baselines. Track recall@k and precision@k before reranking, then measure ranking quality (for example, MRR or nDCG) after reranking. Evaluate answer faithfulness separately from retrieval relevance.
 
-- **PostgreSQL** (Recommended):
-  - Create a free serverless PostgreSQL database at [Neon](https://neon.tech)
-  - Get instant provisioning and scale-to-zero capability
-  - Connection string format: `postgresql://user:pass@ep-xyz.region.aws.neon.tech/dbname`
+## Limitations
 
-- **MySQL**:
-  ```
-  mysql://user:pass@host:port/db
-  ```
-- **SQLite** (Local development):
-  ```
-  sqlite:///path/to/db.sqlite
-  ```
+Results depend on document parsing, chunking, embedding quality, lexical configuration, reranker behavior and model responses. General-knowledge fallback answers are not grounded in the uploaded documents; users should distinguish those responses from document-supported answers.
 
-## Contributing
+## License
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+See [LICENSE](LICENSE).
